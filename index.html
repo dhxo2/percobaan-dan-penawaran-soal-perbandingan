@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Latihan Soal Perbandingan</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --primary-color: #ffffff;
+            --secondary-color: #f3f4f6;
+            --accent-color: #6366f1;
+            --offer-color: #f59e0b;
+            --text-color: #1f2937;
+            --correct-color: #10b981;
+            --incorrect-color: #ef4444;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            background-color: var(--primary-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: max-width 0.3s ease;
+        }
+
+        .container.laptop-mode { max-width: 1200px; }
+        .container.mobile-mode { max-width: 600px; }
+
+        .screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #start-screen { text-align: center; justify-content: center; }
+        #start-screen h1 { color: var(--accent-color); font-size: 2rem; margin-bottom: 10px; font-weight: 800; }
+
+        .instructions {
+            background-color: var(--secondary-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: left;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .toggle-group { margin-bottom: 15px; }
+        .toggle-group h3 { font-size: 1rem; margin-bottom: 8px; color: #4b5563; }
+
+        .toggle-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .btn {
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            border: 2px solid transparent;
+            padding: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn.active {
+            background-color: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .btn-offer {
+            background-color: var(--offer-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+
+        #start-btn {
+            background-color: var(--accent-color);
+            color: white;
+            padding: 16px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 12px;
+            margin-top: 25px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            border: none;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            transform: scale(1);
+            animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes modalPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Quiz Header */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid var(--secondary-color);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        #timer {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: white;
+            background: var(--accent-color);
+            padding: 5px 20px;
+            border-radius: 10px;
+        }
+
+        /* Question Grid */
+        #questions-container, #review-container {
+            display: grid;
+            gap: 12px;
+            padding: 20px;
+        }
+
+        .laptop-mode #questions-container, .laptop-mode #review-container {
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+        }
+
+        .question-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: var(--secondary-color);
+            border-radius: 12px;
+            border: 2px solid transparent;
+        }
+
+        .expression { text-align: center; font-family: monospace; font-weight: bold; font-size: 1rem; word-break: break-all; }
+
+        .answer-buttons { display: flex; gap: 5px; }
+        .answer-buttons button {
+            width: 42px; height: 42px;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            background: white;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .answer-buttons button.selected {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        /* Review Styles */
+        .question-row.correct-review { border-color: var(--correct-color); background-color: #ecfdf5; }
+        .question-row.incorrect-review { border-color: var(--incorrect-color); background-color: #fef2f2; }
+        .question-row.unanswered-review { border-color: #9ca3af; background-color: #f9fafb; opacity: 0.8; }
+
+        .correct-answer { 
+            background-color: var(--correct-color) !important; 
+            color: white !important; 
+            border-color: var(--correct-color) !important; 
+        }
+        .incorrect-answer { 
+            background-color: var(--incorrect-color) !important; 
+            color: white !important; 
+            border-color: var(--incorrect-color) !important; 
+        }
+        .user-answer { 
+            outline: 3px solid var(--text-color); 
+            outline-offset: 2px; 
+            z-index: 1;
+        }
+
+        /* Results */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .chart-container { background: var(--secondary-color); padding: 15px; border-radius: 12px; min-height: 250px; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="layout-container" class="container laptop-mode">
+        
+        <!-- Layar Awal -->
+        <div id="start-screen" class="screen">
+            <h1>Latihan Soal Perbandingan</h1>
+            
+            <div class="instructions">
+                <strong>Ketentuan Pengerjaan:</strong>
+                <ul>
+                    <li>Pilih jawaban yang tepat (&lt;, =, &gt;).</li>
+                    <li>Waktu akan terus berjalan untuk setiap bagian.</li>
+                    <li>Soal yang sudah dijawab <strong>tidak akan muncul kembali</strong> di bagian berikutnya.</li>
+                    <li>Hasil akhir berupa statistik akurasi per bagian.</li>
+                </ul>
+            </div>
+
+            <div class="toggle-group">
+                <h3>Pilih Tampilan</h3>
+                <div class="toggle-buttons">
+                    <button id="mode-laptop-btn" class="btn active">💻 Laptop</button>
+                    <button id="mode-mobile-btn" class="btn">📱 HP</button>
+                </div>
+            </div>
+
+            <div class="toggle-group">
+                <h3>Mode Soal</h3>
+                <div class="toggle-buttons">
+                    <button id="shuffle-on-btn" class="btn active">Acak</button>
+                    <button id="shuffle-off-btn" class="btn">Urut</button>
+                </div>
+            </div>
+
+            <div class="toggle-group">
+                <h3>Durasi per Bagian</h3>
+                <div class="toggle-buttons">
+                    <button id="duration-30-btn" class="btn active">30 Detik</button>
+                    <button id="duration-60-btn" class="btn">60 Detik</button>
+                </div>
+            </div>
+            
+            <button id="start-btn" class="btn">Mulai Latihan</button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="screen hidden" style="padding:0">
+            <div class="quiz-header">
+                <div id="bagian-title" style="font-weight:bold; font-size:1.2rem">Bagian 1</div>
+                <div id="timer">30</div>
+            </div>
+            <div id="questions-container"></div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="screen hidden">
+            <h1 style="text-align:center">Statistik Hasil</h1>
+            <div id="results-summary"></div>
+            <div class="charts-grid">
+                <div class="chart-container"><canvas id="chart-total"></canvas></div>
+                <div class="chart-container"><canvas id="chart-bagian1"></canvas></div>
+                <div class="chart-container"><canvas id="chart-bagian2"></canvas></div>
+                <div class="chart-container"><canvas id="chart-bagian3"></canvas></div>
+                <div class="chart-container"><canvas id="chart-bagian4"></canvas></div>
+            </div>
+            <div style="margin-top:20px; display:flex; flex-direction:column; gap:10px; padding-bottom: 40px;">
+                <button id="offer-trigger-btn" class="btn btn-offer">🎁 Penawaran Spesial</button>
+                <button id="review-btn" class="btn active">Tinjau Jawaban</button>
+                <button id="retry-btn" class="btn">Coba Lagi</button>
+            </div>
+        </div>
+
+        <!-- Review Screen -->
+        <div id="review-screen" class="screen hidden">
+            <div class="quiz-header">
+                <div style="font-weight:bold">Tinjauan Soal</div>
+                <button id="back-to-results-btn" class="btn" style="padding:5px 15px">Tutup</button>
+            </div>
+            <div id="review-container"></div>
+        </div>
+
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <h2 style="color:var(--incorrect-color)">⚠️ Perhatian!</h2>
+            <p>Waktu pengerjaan akan segera dimulai. Waktu <strong>tidak dapat dijeda</strong> dan soal yang sudah dijawab tidak akan muncul lagi.</p>
+            <div class="modal-btns" style="display:flex; gap:10px">
+                <button id="modal-cancel" class="btn" style="flex:1">Batal</button>
+                <button id="modal-confirm" class="btn active" style="flex:1">Saya Siap!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Offer Modal (NEW) -->
+    <div id="offer-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div style="font-size: 3rem; margin-bottom: 10px;">🎉</div>
+            <h2 style="color:var(--offer-color); margin-top: 0;">Penawaran Spesial!</h2>
+            <p>Selamat atas pencapaian Anda! Klik tombol di bawah ini untuk mendapatkan lebih banyak pertanyaan Prebandingan Matematika lainnya.</p>
+			<p>lanjutkan untuk 1,980 pertanyaan lainnya</p>
+            <div class="modal-btns" style="display:flex; flex-direction: column; gap:10px">
+                <!-- GANTI URL DI BAWAH INI DENGAN LINK ANDA -->
+                <a href="http://lynk.id/o2.company/xdxvv93jgxpr" target="_blank" id="offer-link-btn" class="btn btn-offer" style="width:100%">Buka Penawaran</a>
+                <button id="offer-close" class="btn" style="width:100%">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const rawQuestions = `
+1. (-94 - 89) <=> (-30 - -38) <
+2. (-33 ÷ 44) <=> (-37 ÷ 36) >
+3. (51 - 8) <=> (-92 - -93) >
+4. (-45 - -41) <=> (29 - 54) >
+5. (43 + -50) <=> (83 + 66) <
+6. (-55.91 + 17.85) <=> (61.89 + -98.7) <
+7. (7 × 1) <=> (-3 × -11) <
+8. (47 ÷ -7) <=> (-37 ÷ -39) <
+9. (-80.66 + 69.5) <=> (20.75 + 61.43) <
+10. ((7 × -7) + (2^2)) <=> ((√160) + (158 ÷ -8)) <
+11. (9^3) <=> (-6^5) >
+12. (√399) <=> (√104) >
+13. (-64 ÷ -3) <=> (6 ÷ -4) >
+14. (17 + -67) <=> (-79 + -57) >
+15. ((-8 × 7) + (7^3)) <=> ((√46) + (194 ÷ -10)) >
+16. (38 + -56) <=> (-80 + -33) >
+17. (65 + -100) <=> (49 + -67) <
+18. (-9 - -2) <=> (-79 - -33) >
+19. (√386) <=> (√96) >
+20. (7.31 + -4.99) <=> (79.19 + -46.38) <
+
+
+`;
+
+        let allQuestions = [];
+        let currentSection = 0;
+        let timerInterval;
+        let isShuffled = true;
+        let timePerSection = 30;
+        let results = [];
+        let userAnswers = {}; 
+        let activeCharts = [];
+        let answeredInSection = [new Set(), new Set(), new Set(), new Set()];
+
+        const layoutContainer = document.getElementById('layout-container');
+        const screens = {
+            start: document.getElementById('start-screen'),
+            quiz: document.getElementById('quiz-screen'),
+            results: document.getElementById('results-screen'),
+            review: document.getElementById('review-screen')
+        };
+
+        function showScreen(name) {
+            Object.values(screens).forEach(s => s.classList.add('hidden'));
+            screens[name].classList.remove('hidden');
+        }
+
+        function parseQuestions() {
+            const lines = rawQuestions.trim().split('\n');
+            allQuestions = lines.map((line, idx) => {
+                const [eq, ansPart] = line.split('<=>');
+                const left = eq.replace(/^\d+\.\s*/, '').trim();
+                const rightSplit = ansPart.trim().split(' ');
+                const answer = rightSplit.pop();
+                const right = rightSplit.join(' ');
+                return { id: idx, left, right, answer };
+            });
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function loadSection(idx) {
+            currentSection = idx;
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+            document.getElementById('bagian-title').textContent = `Bagian ${idx + 1}`;
+            
+            let pool = allQuestions.filter(q => !userAnswers.hasOwnProperty(q.id));
+            
+            if (pool.length === 0) {
+                clearInterval(timerInterval);
+                processResults();
+                showResults();
+                return;
+            }
+
+            if (isShuffled) shuffle(pool);
+            
+            pool.forEach(q => {
+                const row = document.createElement('div');
+                row.className = 'question-row';
+                row.innerHTML = `
+                    <div class="expression">${q.left}</div>
+                    <div class="answer-buttons">
+                        <button data-qid="${q.id}" data-val="<">&lt;</button>
+                        <button data-qid="${q.id}" data-val="=">=</button>
+                        <button data-qid="${q.id}" data-val=">">&gt;</button>
+                    </div>
+                    <div class="expression">${q.right}</div>
+                `;
+                container.appendChild(row);
+            });
+            startTimer();
+        }
+
+        function startTimer() {
+            let left = timePerSection;
+            document.getElementById('timer').textContent = left;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                left--;
+                document.getElementById('timer').textContent = left;
+                if (left <= 0) {
+                    clearInterval(timerInterval);
+                    processResults();
+                    if (currentSection < 3) loadSection(currentSection + 1);
+                    else showResults();
+                }
+            }, 1000);
+        }
+
+        function processResults() {
+            const answeredIdsInThisSection = answeredInSection[currentSection];
+            let correct = 0;
+            answeredIdsInThisSection.forEach(id => {
+                if (userAnswers[id] === allQuestions[id].answer) correct++;
+            });
+            results[currentSection] = {
+                total: answeredIdsInThisSection.size,
+                correct: correct,
+                incorrect: answeredIdsInThisSection.size - correct
+            };
+        }
+
+        function showResults() {
+            showScreen('results');
+            activeCharts.forEach(c => c.destroy());
+            activeCharts = [];
+
+            const total = results.reduce((a, b) => ({
+                total: a.total + (b ? b.total : 0),
+                correct: a.correct + (b ? b.correct : 0),
+                incorrect: a.incorrect + (b ? b.incorrect : 0)
+            }), {total:0, correct:0, incorrect:0});
+
+            document.getElementById('results-summary').innerHTML = `
+                <div style="background:var(--secondary-color); padding:15px; border-radius:12px; text-align:center; margin-bottom:20px">
+                    <span style="display:block; font-size:0.9rem; opacity:0.8">Total Benar Keseluruhan</span>
+                    <strong style="font-size:2rem; color:var(--correct-color)">${total.correct} / ${total.total}</strong>
+                </div>
+            `;
+
+            createChart('chart-total', 'Akurasi Total', [total.correct, total.incorrect]);
+            results.forEach((r, i) => {
+                if(r) createChart(`chart-bagian${i+1}`, `Bagian ${i+1}`, [r.correct, r.incorrect]);
+            });
+        }
+
+        function createChart(id, label, data) {
+            const canvas = document.getElementById(id);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            activeCharts.push(new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Benar', 'Salah'],
+                    datasets: [{
+                        data: data,
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        title: { display: true, text: label }
+                    }
+                }
+            }));
+        }
+
+        function showReview() {
+            showScreen('review');
+            const container = document.getElementById('review-container');
+            container.innerHTML = '';
+            
+            const answeredIds = Object.keys(userAnswers).map(Number).sort((a, b) => a - b);
+
+            if (answeredIds.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:20px; opacity:0.6">Belum ada soal yang dijawab.</div>';
+                return;
+            }
+
+            answeredIds.forEach(qid => {
+                const q = allQuestions[qid];
+                const uAns = userAnswers[qid];
+                const isCorrect = uAns === q.answer;
+                
+                const row = document.createElement('div');
+                row.className = `question-row ${isCorrect ? 'correct-review' : 'incorrect-review'}`;
+                row.innerHTML = `
+                    <div class="expression">${q.left}</div>
+                    <div class="answer-buttons">
+                        ${['<','=','>'].map(v => {
+                            let cls = '';
+                            if (q.answer === v) cls += 'correct-answer ';
+                            if (uAns === v) {
+                                cls += 'user-answer ';
+                                if (uAns !== q.answer) cls += 'incorrect-answer ';
+                            }
+                            return `<button class="${cls}" disabled>${v}</button>`;
+                        }).join('')}
+                    </div>
+                    <div class="expression">${q.right}</div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // Event Listeners
+        document.getElementById('mode-laptop-btn').addEventListener('click', () => {
+            layoutContainer.className = 'container laptop-mode';
+            document.getElementById('mode-laptop-btn').classList.add('active');
+            document.getElementById('mode-mobile-btn').classList.remove('active');
+        });
+
+        document.getElementById('mode-mobile-btn').addEventListener('click', () => {
+            layoutContainer.className = 'container mobile-mode';
+            document.getElementById('mode-mobile-btn').classList.add('active');
+            document.getElementById('mode-laptop-btn').classList.remove('active');
+        });
+
+        document.getElementById('shuffle-on-btn').addEventListener('click', () => { isShuffled = true; document.getElementById('shuffle-on-btn').classList.add('active'); document.getElementById('shuffle-off-btn').classList.remove('active'); });
+        document.getElementById('shuffle-off-btn').addEventListener('click', () => { isShuffled = false; document.getElementById('shuffle-off-btn').classList.add('active'); document.getElementById('shuffle-on-btn').classList.remove('active'); });
+        document.getElementById('duration-30-btn').addEventListener('click', () => { timePerSection = 30; document.getElementById('duration-30-btn').classList.add('active'); document.getElementById('duration-60-btn').classList.remove('active'); });
+        document.getElementById('duration-60-btn').addEventListener('click', () => { timePerSection = 60; document.getElementById('duration-60-btn').classList.add('active'); document.getElementById('duration-30-btn').classList.remove('active'); });
+
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        });
+
+        document.getElementById('modal-cancel').addEventListener('click', () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        });
+
+        document.getElementById('modal-confirm').addEventListener('click', () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            userAnswers = {};
+            results = [];
+            answeredInSection = [new Set(), new Set(), new Set(), new Set()];
+            showScreen('quiz');
+            loadSection(0);
+        });
+
+        document.getElementById('questions-container').addEventListener('click', e => {
+            if (e.target.tagName === 'BUTTON') {
+                const qid = e.target.dataset.qid;
+                const val = e.target.dataset.val;
+                userAnswers[qid] = val;
+                answeredInSection[currentSection].add(parseInt(qid));
+                const parent = e.target.parentElement;
+                [...parent.children].forEach(b => b.classList.toggle('selected', b === e.target));
+            }
+        });
+
+        // Offer Listeners
+        document.getElementById('offer-trigger-btn').addEventListener('click', () => {
+            document.getElementById('offer-modal').classList.remove('hidden');
+        });
+
+        document.getElementById('offer-close').addEventListener('click', () => {
+            document.getElementById('offer-modal').classList.add('hidden');
+        });
+
+        document.getElementById('retry-btn').addEventListener('click', () => showScreen('start'));
+        document.getElementById('review-btn').addEventListener('click', showReview);
+        document.getElementById('back-to-results-btn').addEventListener('click', () => showScreen('results'));
+
+        parseQuestions();
+    </script>
+</body>
+</html>
